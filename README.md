@@ -30,6 +30,8 @@ python -m src.train             # traint 2 modellen, vergelijkt met de baseline,
 python -m src.predict 2016-12-15   # voorspelt die dag, schrijft outputs/voorspelling_2016-12-15.csv
 ```
 
+Daarna kan je het model als dienst draaien, zie [Als dienst](#als-dienst-api-scherm-docker-render).
+
 Draai alles **vanuit deze map**, niet vanuit `src/`.
 
 ## Wat waar staat
@@ -46,16 +48,25 @@ src/
   metrics.py           RMSLE, CV(RMSE), NMBE, pinball, kost van onevenwicht
   train.py             pijplijn bouwen, 2 modellen trainen, vergelijken met de baseline, wegschrijven
   predict.py           model laden, een dag voorspellen
+  api.py               het model achter een endpoint (FastAPI), met inputvalidatie (Pydantic)
+  logboek.py           elke voorspelling bijhouden: input, voorspelling, latency, versie
+scripts/
+  roep_aan.py          roept een endpoint aan, lokaal of op Render
+  voorbeeld_verzoek.json
+ui/                    het scherm (Streamlit), met een eigen Dockerfile
+Dockerfile             het image van de API
+compose.yaml           API en scherm samen: docker compose up --build
 tests/
   conftest.py          nagemaakte ASHRAE-data
   test_data.py         klopt de data? breekt het schema op kapotte data?
   test_features.py     ziet het model de toekomst niet?
   test_metrics.py      de metrieken op getallen die je met de hand narekent
   test_model.py        vorm, seed, dekking, richting, baseline, opslaan, een dag voorspellen
-.github/workflows/    laat GitHub bij elke push de tests draaien
+  test_api.py          geldig verzoek, nette fouten, logboek, versie
+.github/workflows/    testen, images bouwen, uitrollen (ci.yml)
 data/                  hier komen de Kaggle-bestanden (niet committen)
 notebooks/             verkenning
-models/                wordt aangemaakt door src.train (niet committen)
+models/                model.joblib en versies.txt gaan mee in git, de rest niet
 outputs/               wordt aangemaakt door src.predict (niet committen)
 ```
 
@@ -80,3 +91,68 @@ outputs/               wordt aangemaakt door src.predict (niet committen)
   `vakantie_pad` in de config in. Zonder bestand staat `is_vakantie` overal op 0.
 - **NMBE.** Positief betekent dat het model gemiddeld te hoog voorspelt. Bij q = 0,75 hoort die
   licht positief te zijn.
+
+
+## Als dienst: API, scherm, Docker, Render
+
+### Lokaal, zonder Docker
+
+```bash
+python -m src.train                      # maakt models/model.joblib en models/versies.txt
+uvicorn src.api:app --reload             # http://127.0.0.1:8000/docs
+python scripts/roep_aan.py               # roept de API aan
+```
+
+### Lokaal, met Docker
+
+```bash
+docker compose up --build                # scherm: http://127.0.0.1:8501, API: http://127.0.0.1:8000/docs
+docker compose down
+```
+
+### Het endpoint
+
+`POST /predict` krijgt één gebouw en één uur: het weer en het recente verbruik (lags). De API
+rekent de kalenderfeatures zelf uit het tijdstip en geeft het 75e percentiel terug.
+`GET /health` meldt of het model geladen is en welke versie draait.
+
+Een ongeldig verzoek (een temperatuur van 500 graden, een negatief verbruik, een tikfout in een
+veldnaam, kapotte JSON) krijgt status 422 met per veld wat er mis is. Het bereikt het model nooit
+en er komt geen stacktrace terug.
+
+### Logboek
+
+Elke voorspelling komt als één JSON-regel in `logs/voorspellingen.jsonl` én in de standaarduitvoer:
+de input, de voorspelling, de latency in ms en de modelversie. Op Render is de standaarduitvoer
+(tabblad Logs) de enige plek waar het overleeft.
+
+### Geen secrets
+
+De code en de images bevatten geen enkel geheim. De API heeft er geen nodig. Wat de workflow nodig
+heeft, staat in GitHub onder *Settings > Secrets and variables > Actions*:
+
+| secret | waarvoor |
+|---|---|
+| `DOCKERHUB_USERNAME` | je Docker Hub-gebruikersnaam |
+| `DOCKERHUB_TOKEN` | een access token van Docker Hub (geen wachtwoord) |
+| `RENDER_DEPLOY_HOOK_API` | de deploy hook-URL van je API-service op Render |
+| `RENDER_DEPLOY_HOOK_UI` | idem voor het scherm, optioneel |
+
+`.env` staat in `.gitignore` en `.dockerignore`.
+
+### De workflow (`.github/workflows/ci.yml`)
+
+1. **test**: `ruff` en `pytest`. Draait bij elke push en pull request.
+2. **images**: enkel op `main`, en enkel als test groen was. Bouwt het image, start het en doet een
+   rooktest (model geladen, een voorspelling, een ongeldig verzoek geeft 422), en pusht dan pas naar
+   Docker Hub met de commit als tag.
+3. **deploy**: enkel als images groen was. Roept de deploy hook van Render aan met dat nieuwe image.
+
+Zet op Render *Auto-Deploy* uit voor de image-service: dan kan enkel de workflow uitrollen.
+
+### Het model en de versies
+
+De trainingsdata (650 MB) staat niet in git, dus de build kan het model niet zelf trainen. Daarom
+gaan `models/model.joblib` en `models/versies.txt` mee in git. `versies.txt` bevat de exacte versies
+van scikit-learn, pandas, numpy en joblib waarmee je trainde. De Dockerfile installeert dezelfde
+versies, anders kan het model in de container niet laden. Train je opnieuw, commit dan beide bestanden.

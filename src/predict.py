@@ -10,10 +10,9 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.config import ROOT, laad_config
+from src.config import MODEL_PAD, ROOT, laad_config
 from src.data import laad_data, laad_gebouwen, laad_vakanties, laad_weer
 from src.features import alle_features, bouw_featuretabel
-from src.train import MODEL_PAD
 
 
 def voorspel_dag(model, cfg, dag, tabel=None):

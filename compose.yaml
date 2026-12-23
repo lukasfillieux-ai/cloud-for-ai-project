@@ -1,0 +1,29 @@
+# De API en het scherm samen, met één commando.
+#
+#   python -m src.train            # eerst: maakt models/model.joblib en models/versies.txt
+#   docker compose up --build      # bouwen en starten, Ctrl+C stopt
+#   docker compose down            # alles opruimen
+#
+# Open daarna http://127.0.0.1:8501 (het scherm) en http://127.0.0.1:8000/docs (de API).
+
+services:
+  api:
+    build:
+      context: .                   # de Dockerfile in deze map
+      args:
+        APP_VERSIE: lokaal
+    image: energie-api:1.0
+    ports:
+      - "8000:8000"                # host:container, zoals docker run -p
+    volumes:
+      - ./logs:/app/logs           # het logboek blijft ook na `docker compose down`
+
+  ui:
+    build: ./ui                    # de Dockerfile in ui/
+    image: energie-ui:1.0
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000     # de naam van de service, niet localhost
+    depends_on:
+      - api

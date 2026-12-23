@@ -1,0 +1,19 @@
+{
+  "building_id": 1,
+  "site_id": 4,
+  "timestamp": "2016-12-15T14:00:00",
+  "is_vakantie": 0,
+  "air_temperature": 3.5,
+  "dew_temperature": 1.0,
+  "wind_speed": 4.2,
+  "cloud_coverage": 4,
+  "precip_depth_1_hr": 0,
+  "square_feet": 80000,
+  "year_built": 1990,
+  "floor_count": 3,
+  "lag_24": 410.0,
+  "lag_48": 395.0,
+  "lag_168": 402.0,
+  "rol_24": 260.0,
+  "rol_168": 255.0
+}

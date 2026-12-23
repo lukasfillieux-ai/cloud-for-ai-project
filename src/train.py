@@ -1,6 +1,7 @@
 """Pijplijn bouwen, trainen, evalueren, wegschrijven. Draai met: python -m src.train"""
 
 import json
+from importlib import metadata
 
 import joblib
 import numpy as np
@@ -10,7 +11,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder
 
-from src.config import ROOT, laad_config
+from src.config import MODEL_PAD, ROOT, laad_config
 from src.data import laad_data, laad_vakanties
 from src.doel import naar_log, terug_naar_kwh
 from src.features import alle_features, bouw_featuretabel, numerieke_features
@@ -24,7 +25,7 @@ from src.metrics import (
 )
 from src.schema import featureschema
 
-MODEL_PAD = ROOT / "models" / "model.joblib"
+VERSIES_PAD = ROOT / "models" / "versies.txt"
 METRICS_PAD = ROOT / "models" / "metrics.json"
 
 
@@ -66,6 +67,18 @@ def bouw_pijplijn(cfg, kwantiel=None):
         func=naar_log,
         inverse_func=terug_naar_kwh,
     )
+
+
+def schrijf_versies(pad=VERSIES_PAD):
+    """Schrijft de exacte versies van de bibliotheken waarmee het model getraind werd.
+
+    Een joblib-bestand is gevoelig voor de scikit-learn-versie. De Docker-build gebruikt dit
+    bestand als constraints, zodat de container dezelfde versies installeert als jij.
+    """
+    pakketten = ["scikit-learn", "pandas", "numpy", "joblib"]
+    regels = [f"{p}=={metadata.version(p)}" for p in pakketten]
+    pad.parent.mkdir(exist_ok=True)
+    pad.write_text("\n".join(regels) + "\n", encoding="utf-8")
 
 
 def splits(tabel, cfg):
@@ -156,6 +169,7 @@ def main():
 
     MODEL_PAD.parent.mkdir(exist_ok=True)
     joblib.dump(model, MODEL_PAD)
+    schrijf_versies()
     METRICS_PAD.write_text(json.dumps(resultaat, indent=2), encoding="utf-8")
     print(f"\nModel weggeschreven naar {MODEL_PAD}")
 

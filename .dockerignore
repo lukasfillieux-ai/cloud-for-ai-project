@@ -1,0 +1,33 @@
+# Wat NIET in de build context, en dus nooit in het image, mag.
+
+# Je virtuele omgeving: die bouwt de container zelf opnieuw, voor Linux
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Git en je editor
+.git/
+.github/
+.vscode/
+.idea/
+
+# Secrets. Een image is geen geheime plek.
+.env
+*.pem
+
+# De trainingsdata is honderden MB en hoort niet in een image
+data/
+notebooks/
+*.ipynb
+outputs/
+
+# Het logboek bevat voorspellingen, niet het image
+logs/
+
+# De API heeft deze niet nodig
+tests/
+ui/
+scripts/
+
+# Let op: models/ staat hier NIET. Het model moet mee.

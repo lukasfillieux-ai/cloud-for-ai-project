@@ -6,6 +6,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 STANDAARD = ROOT / "configs" / "default.yaml"
+MODEL_PAD = ROOT / "models" / "model.joblib"
 
 
 def maak_pad(pad):

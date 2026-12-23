@@ -1,0 +1,108 @@
+name: ci
+
+# Bij elke pull request: enkel testen.
+# Bij elke push naar main: testen, dan de images bouwen en pushen, dan pas uitrollen.
+# Elke stap hangt van de vorige af (needs). Faalt er een, dan gebeurt de rest niet en blijft
+# de vorige versie gewoon online.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  images:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      API_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/energie-api
+      UI_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/energie-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      # Eerst bouwen zonder te pushen, en dat image echt laten draaien.
+      - name: API-image bouwen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: energie-api:ci
+          build-args: APP_VERSIE=${{ github.sha }}
+
+      - name: Rooktest van het image
+        run: |
+          docker run -d --name api -p 8000:8000 energie-api:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:8000/health && break; sleep 1; done
+          curl -fsS http://localhost:8000/health | jq -e '.model_geladen == true'
+          curl -fsS -X POST http://localhost:8000/predict \
+            -H 'content-type: application/json' -d @scripts/voorbeeld_verzoek.json | jq -e '.voorspelling_kwh >= 0'
+          # een ongeldig verzoek moet een nette 422 geven
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/predict \
+            -H 'content-type: application/json' -d '{"air_temperature": 500}')" = "422"
+          docker logs api | grep -q "voorspelling"
+
+      - name: Inloggen bij Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: API-image pushen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.API_IMAGE }}:${{ github.sha }}
+            ${{ env.API_IMAGE }}:latest
+          build-args: APP_VERSIE=${{ github.sha }}
+
+      - name: Scherm-image bouwen en pushen
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ui
+          push: true
+          tags: |
+            ${{ env.UI_IMAGE }}:${{ github.sha }}
+            ${{ env.UI_IMAGE }}:latest
+
+  deploy:
+    needs: images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # Render rolt een image niet zelf opnieuw uit. Deze stap doet dat, en bestaat enkel
+      # nadat test en images groen waren. De hook-URL is een geheim: GitHub Secrets.
+      - name: API laten uitrollen op Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+          IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/energie-api:${{ github.sha }}
+        run: |
+          IMG=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["IMAGE"], safe=""))')
+          curl -fsS "${HOOK}&imgURL=${IMG}"
+
+      - name: Scherm laten uitrollen op Render (enkel als je er een hebt)
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_UI }}
+          IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/energie-ui:${{ github.sha }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Geen RENDER_DEPLOY_HOOK_UI ingesteld, overgeslagen."; exit 0; fi
+          IMG=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["IMAGE"], safe=""))')
+          curl -fsS "${HOOK}&imgURL=${IMG}"

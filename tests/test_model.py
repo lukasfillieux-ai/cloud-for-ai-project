@@ -108,3 +108,13 @@ def test_kostengedreven_kwantiel_is_goedkoper_dan_de_mediaan(model, mediaan_mode
     _, test = train_test
     resultaat = evalueer(model, test, cfg, mediaan=mediaan_model)
     assert resultaat["kostratio"] < resultaat["kostratio_mediaan"]
+
+
+def test_versies_worden_weggeschreven_voor_de_docker_build(tmp_path):
+    from src.train import schrijf_versies
+
+    pad = tmp_path / "versies.txt"
+    schrijf_versies(pad)
+    regels = pad.read_text(encoding="utf-8").splitlines()
+    assert {r.split("==")[0] for r in regels} == {"scikit-learn", "pandas", "numpy", "joblib"}
+    assert all("==" in r and r.split("==")[1] for r in regels)

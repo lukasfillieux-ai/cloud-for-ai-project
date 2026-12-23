@@ -1,0 +1,11 @@
+# Wat de API nodig heeft om te draaien, en niets meer. Dit gaat in het Docker-image.
+# De exacte versies van scikit-learn, pandas, numpy en joblib komen uit models/versies.txt
+# (geschreven door `python -m src.train`), zodat het image dezelfde versies krijgt als jij.
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+pyyaml>=6.0
+joblib>=1.3
