@@ -218,12 +218,12 @@ __marimo__/
 .streamlit/secrets.toml
 
 # In de les extra
-models/
-.venv/
 __pycache__/
 *.pyc
 .env
 
 data/*.csv
-models/
 outputs/
+models/*
+!models/model.joblib
+!models/versies.txt
