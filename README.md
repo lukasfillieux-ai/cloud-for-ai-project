@@ -55,6 +55,7 @@ src/
 scripts/
   roep_aan.py          roept een endpoint aan, lokaal of op Render
   simuleer_verkeer.py  vult het logboek met normaal of bewust verschoven verkeer
+  meet_belasting.py    doorvoer en wachttijd met 1, 4 en 16 gelijktijdige clients
   voorbeeld_verzoek.json
 ui/                    het scherm (Streamlit), met een eigen Dockerfile
 Dockerfile             het image van de API
@@ -117,7 +118,7 @@ docker compose down
 
 ### Het endpoint
 
-`POST /predict` krijgt één gebouw en één uur: het weer en het recente verbruik (lags). De API
+`POST /predict` krijgt 1 gebouw en 1 uur: het weer en het recente verbruik (lags). De API
 rekent de kalenderfeatures zelf uit het tijdstip en geeft het 75e percentiel terug.
 `GET /health` meldt of het model geladen is en welke versie draait.
 
@@ -127,7 +128,7 @@ en er komt geen stacktrace terug.
 
 ### Logboek
 
-Elke voorspelling komt als één JSON-regel in `logs/voorspellingen.jsonl` én in de standaarduitvoer:
+Elke voorspelling komt als 1 JSON-regel in `logs/voorspellingen.jsonl` en in de standaarduitvoer:
 de input, de voorspelling, de latency in ms en de modelversie. Op Render is de standaarduitvoer
 (tabblad Logs) de enige plek waar het overleeft.
 
@@ -138,10 +139,9 @@ heeft, staat in GitHub onder *Settings > Secrets and variables > Actions*:
 
 | secret | waarvoor |
 |---|---|
-| `DOCKERHUB_USERNAME` | je Docker Hub-gebruikersnaam |
+| `DOCKERHUB_USERNAME` | mijn Docker Hub-gebruikersnaam |
 | `DOCKERHUB_TOKEN` | een access token van Docker Hub (geen wachtwoord) |
-| `RENDER_DEPLOY_HOOK_API` | de deploy hook-URL van je API-service op Render |
-| `RENDER_DEPLOY_HOOK_UI` | idem voor het scherm, optioneel |
+| `RENDER_DEPLOY_HOOK_API` | de deploy hook-URL van de API-service op Render |
 
 `.env` staat in `.gitignore` en `.dockerignore`.
 
@@ -152,16 +152,6 @@ heeft, staat in GitHub onder *Settings > Secrets and variables > Actions*:
    rooktest (model geladen, een voorspelling, een ongeldig verzoek geeft 422), en pusht dan pas naar
    Docker Hub met de commit als tag.
 3. **deploy**: enkel als images groen was. Roept de deploy hook van Render aan met dat nieuwe image.
-
-Zet op Render *Auto-Deploy* uit voor de image-service: dan kan enkel de workflow uitrollen.
-
-### Het model en de versies
-
-De trainingsdata (650 MB) staat niet in git, dus de build kan het model niet zelf trainen. Daarom
-gaan `models/model.joblib` en `models/versies.txt` mee in git. `versies.txt` bevat de exacte versies
-van scikit-learn, pandas, numpy en joblib waarmee je trainde. De Dockerfile installeert dezelfde
-versies, anders kan het model in de container niet laden. Train je opnieuw, commit dan beide bestanden.
-
 
 ### Monitoring en drift
 
@@ -182,4 +172,4 @@ Verschuivingen: `sensor` (weerfeed +6 graden), `sluiting` (verbruik x0,4, de sch
 `building_id` krijgt geen PSI: bij 115 gebouwen en 300 verzoeken is de ruis alleen al (115 - 1) / 300 = 0,38.
 In plaats daarvan meet de detector het aandeel verzoeken met een gebouw dat het model nooit zag.
 
-`python scripts/meet_belasting.py [url]` meet latency en doorvoer met 1, 4 en 16 gelijktijdige clients.
+`python scripts/meet_belasting.py https://energie-api-latest.onrender.com` meet latency en doorvoer met 1, 4 en 16 gelijktijdige clients.
