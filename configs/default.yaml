@@ -44,3 +44,9 @@ vergelijking:
 
 kwaliteit:
   max_kostratio: 1.0    # kosten van het model / kosten van de baseline. Moet <= 1 zijn
+
+monitoring:
+  drempel_psi: 0.25         # boven deze waarde is de verdeling van een feature verschoven
+  kijk_psi: 0.10            # tussen kijk_psi en drempel_psi: ernaar kijken
+  minimum_verzoeken: 100    # minder dan dit in het logboek: te weinig om iets te zeggen
+  max_onbekend: 0.05        # aandeel verzoeken met een gebouw dat het model nooit zag

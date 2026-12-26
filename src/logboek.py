@@ -46,9 +46,24 @@ def schrijf(invoer, voorspelling_kwh, latency_ms, versie):
     return regel
 
 
+def naar_tijdstip(reeks):
+    """Tijdstippen als tekst naar datetime, ook als de notaties door elkaar staan.
+
+    Een client mag "2016-12-15T14:00:00" sturen, maar ook "2019-08-24T14:15:22.123Z" (zo vult de
+    /docs-pagina een voorbeeld in). Pandas leidt anders het formaat af uit de eerste rij en faalt
+    op de rest. Een tijdzone-aanduiding gooien we weg: de API gebruikt het uur zoals het
+    opgegeven is, en de ASHRAE-data staat in lokale tijd.
+    """
+    zonder_zone = reeks.astype(str).str.replace(r"(Z|[+-]\d{2}:?\d{2})$", "", regex=True)
+    return pd.to_datetime(zonder_zone, format="ISO8601")
+
+
 def lees(bestand=None):
     """Het logboek als DataFrame. Een leeg of ontbrekend logboek geeft een lege tabel."""
     bestand = Path(bestand or pad())
     if not bestand.exists() or bestand.stat().st_size == 0:
         return pd.DataFrame()
-    return pd.read_json(bestand, lines=True)
+    log = pd.read_json(bestand, lines=True, convert_dates=False)
+    if "timestamp" in log:
+        log["timestamp"] = naar_tijdstip(log["timestamp"])
+    return log

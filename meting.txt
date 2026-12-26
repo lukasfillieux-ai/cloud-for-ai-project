@@ -1,0 +1,202 @@
+﻿=== geen
+Pas 0 verzoeken in het logboek. Te weinig om iets te zeggen (100).
+Het logboek is leeg. Doe eerst een paar voorspellingen.
+=== sensor
+Pas 0 verzoeken in het logboek. Te weinig om iets te zeggen (100).
+Het logboek is leeg. Doe eerst een paar voorspellingen.
+=== sluiting
+=== geen
+300 verzoeken, verschuiving 'geen': {200: 300}
+300 verzoeken tegen 735116 trainingsrijen
+
+  precip_depth_1_hr           0.056   ok
+  year_built                  0.039   ok
+  wind_speed                  0.038   ok
+  lag_48                      0.032   ok
+  maand                       0.030   ok
+  rol_24                      0.026   ok
+  uur                         0.026   ok
+  square_feet                 0.025   ok
+  lag_168                     0.025   ok
+  lag_24                      0.022   ok
+  dew_temperature             0.022   ok
+  rol_168                     0.018   ok
+  weekdag                     0.018   ok
+  floor_count                 0.016   ok
+  air_temperature             0.016   ok
+  cloud_coverage              0.013   ok
+  is_weekend                  0.013   ok
+  site_id                     0.001   ok
+  is_vakantie                 0.000   ok
+
+Waarden die het model nooit zag (alarm boven 5%):
+  building_id                  0.0%   ok
+
+Geen drift boven 0.25.
+
+Service
+  voorspellingen                   300
+  van                              2026-12-24 23:28:54
+  tot                              2026-12-24 23:28:59
+  latency_p50_ms                   12.32
+  latency_p95_ms                   16.75
+  latency_max_ms                   32.91
+  versies                          {'onbekend': 300}
+
+Voorspellingen
+  p05_kwh                          0.88
+  p50_kwh                          23.12
+  p95_kwh                          541.33
+  gemiddeld_kwh                    127.12
+  mediaan_verhouding_tot_lag_24    1.04
+
+Achteraf, tegen het echte verbruik
+  gematcht                         300
+  rmsle                            0.33
+  cv_rmse_pct                      12.78
+  nmbe_pct                         3.05
+  dekking                          0.75
+  kost_eur                         61.41
+=== sensor
+300 verzoeken, verschuiving 'sensor': {200: 300}
+300 verzoeken tegen 735116 trainingsrijen
+
+  dew_temperature             2.299   ALARM
+  air_temperature             1.828   ALARM
+  precip_depth_1_hr           0.056   ok
+  year_built                  0.039   ok
+  wind_speed                  0.038   ok
+  lag_48                      0.032   ok
+  maand                       0.030   ok
+  rol_24                      0.026   ok
+  uur                         0.026   ok
+  square_feet                 0.025   ok
+  lag_168                     0.025   ok
+  lag_24                      0.022   ok
+  rol_168                     0.018   ok
+  weekdag                     0.018   ok
+  floor_count                 0.016   ok
+  cloud_coverage              0.013   ok
+  is_weekend                  0.013   ok
+  site_id                     0.001   ok
+  is_vakantie                 0.000   ok
+
+Waarden die het model nooit zag (alarm boven 5%):
+  building_id                  0.0%   ok
+
+DRIFT: dew_temperature, air_temperature boven 0.25.
+
+Service
+  voorspellingen                   300
+  van                              2026-12-24 23:29:19
+  tot                              2026-12-24 23:29:24
+  latency_p50_ms                   11.89
+  latency_p95_ms                   17.08
+  latency_max_ms                   40.59
+  versies                          {'onbekend': 300}
+
+Voorspellingen
+  p05_kwh                          0.89
+  p50_kwh                          23.33
+  p95_kwh                          562.80
+  gemiddeld_kwh                    132.98
+  mediaan_verhouding_tot_lag_24    1.06
+
+Achteraf, tegen het echte verbruik
+  gematcht                         300
+  rmsle                            0.34
+  cv_rmse_pct                      20.18
+  nmbe_pct                         7.79
+  dekking                          0.80
+  kost_eur                         73.75
+=== sluiting
+300 verzoeken, verschuiving 'sluiting': {200: 300}
+300 verzoeken tegen 735116 trainingsrijen
+
+  rol_168                     0.688   ALARM
+  rol_24                      0.490   ALARM
+  lag_48                      0.377   ALARM
+  lag_24                      0.339   ALARM
+  lag_168                     0.334   ALARM
+  precip_depth_1_hr           0.056   ok
+  year_built                  0.039   ok
+  wind_speed                  0.038   ok
+  maand                       0.030   ok
+  uur                         0.026   ok
+  square_feet                 0.025   ok
+  dew_temperature             0.022   ok
+  weekdag                     0.018   ok
+  floor_count                 0.016   ok
+  air_temperature             0.016   ok
+  cloud_coverage              0.013   ok
+  is_weekend                  0.013   ok
+  site_id                     0.001   ok
+  is_vakantie                 0.000   ok
+
+Waarden die het model nooit zag (alarm boven 5%):
+  building_id                  0.0%   ok
+
+DRIFT: rol_168, rol_24, lag_48, lag_24, lag_168 boven 0.25.
+
+Service
+  voorspellingen                   300
+  van                              2026-12-24 23:29:49
+  tot                              2026-12-24 23:29:55
+  latency_p50_ms                   14.36
+  latency_p95_ms                   26.24
+  latency_max_ms                   35.40
+  versies                          {'onbekend': 300}
+
+Voorspellingen
+  p05_kwh                          0.73
+  p50_kwh                          11.34
+  p95_kwh                          321.16
+  gemiddeld_kwh                    60.65
+  mediaan_verhouding_tot_lag_24    1.23
+=== koudegolf
+300 verzoeken, verschuiving 'koudegolf': {200: 300}
+300 verzoeken tegen 735116 trainingsrijen
+
+  dew_temperature             4.881   ALARM
+  air_temperature             2.983   ALARM
+  rol_168                     0.077   ok
+  lag_168                     0.074   ok
+  lag_24                      0.069   ok
+  lag_48                      0.066   ok
+  precip_depth_1_hr           0.056   ok
+  year_built                  0.039   ok
+  wind_speed                  0.038   ok
+  rol_24                      0.036   ok
+  maand                       0.030   ok
+  uur                         0.026   ok
+  square_feet                 0.025   ok
+  weekdag                     0.018   ok
+  floor_count                 0.016   ok
+  cloud_coverage              0.013   ok
+  is_weekend                  0.013   ok
+  site_id                     0.001   ok
+  is_vakantie                 0.000   ok
+
+Waarden die het model nooit zag (alarm boven 5%):
+  building_id                  0.0%   ok
+
+DRIFT: dew_temperature, air_temperature boven 0.25.
+
+Service
+  voorspellingen                   300
+  van                              2026-12-24 23:30:13
+  tot                              2026-12-24 23:30:19
+  latency_p50_ms                   14.21
+  latency_p95_ms                   28.48
+  latency_max_ms                   57.45
+  versies                          {'onbekend': 300}
+
+Voorspellingen
+  p05_kwh                          0.91
+  p50_kwh                          27.52
+  p95_kwh                          673.84
+  gemiddeld_kwh                    150.35
+  mediaan_verhouding_tot_lag_24    1.02
+200 OK
+{'voorspelling_kwh': 405.59, 'kwantiel': 0.75, 'modelversie': 'onbekend'}
+100 verzoeken, gemiddeld 19.4 ms per verzoek

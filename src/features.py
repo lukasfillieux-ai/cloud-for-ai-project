@@ -22,17 +22,23 @@ def alle_features(cfg):
     return cfg["features"]["categorisch"] + numerieke_features(cfg)
 
 
-def kalender_features(df, vakanties=None):
+def tijd_features(df):
+    """Uur, weekdag, maand en weekend, afgeleid uit het tijdstip."""
     ts = df["timestamp"]
     df["uur"] = ts.dt.hour
     df["weekdag"] = ts.dt.dayofweek
     df["maand"] = ts.dt.month
     df["is_weekend"] = (df["weekdag"] >= 5).astype(int)
+    return df
+
+
+def kalender_features(df, vakanties=None):
+    df = tijd_features(df)
     if vakanties is None:
         df["is_vakantie"] = 0
     else:
         vrij = pd.MultiIndex.from_frame(vakanties[["site_id", "datum"]])
-        dag = pd.MultiIndex.from_arrays([df["site_id"], ts.dt.normalize()])
+        dag = pd.MultiIndex.from_arrays([df["site_id"], df["timestamp"].dt.normalize()])
         df["is_vakantie"] = dag.isin(vrij).astype(int)
     return df
 

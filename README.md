@@ -50,8 +50,11 @@ src/
   predict.py           model laden, een dag voorspellen
   api.py               het model achter een endpoint (FastAPI), met inputvalidatie (Pydantic)
   logboek.py           elke voorspelling bijhouden: input, voorspelling, latency, versie
+  monitoring.py        het logboek samenvatten: aantal, latency, verdeling, en achteraf de fout
+  drift.py             is de input verschoven t.o.v. de trainingsdata? (PSI per feature)
 scripts/
   roep_aan.py          roept een endpoint aan, lokaal of op Render
+  simuleer_verkeer.py  vult het logboek met normaal of bewust verschoven verkeer
   voorbeeld_verzoek.json
 ui/                    het scherm (Streamlit), met een eigen Dockerfile
 Dockerfile             het image van de API
@@ -63,6 +66,8 @@ tests/
   test_metrics.py      de metrieken op getallen die je met de hand narekent
   test_model.py        vorm, seed, dekking, richting, baseline, opslaan, een dag voorspellen
   test_api.py          geldig verzoek, nette fouten, logboek, versie
+  test_drift.py        PSI op rekenvoorbeelden en op verschoven features
+  test_monitoring.py   latency-percentielen, verdeling, de fout achteraf
 .github/workflows/    testen, images bouwen, uitrollen (ci.yml)
 data/                  hier komen de Kaggle-bestanden (niet committen)
 notebooks/             verkenning
@@ -156,3 +161,25 @@ De trainingsdata (650 MB) staat niet in git, dus de build kan het model niet zel
 gaan `models/model.joblib` en `models/versies.txt` mee in git. `versies.txt` bevat de exacte versies
 van scikit-learn, pandas, numpy en joblib waarmee je trainde. De Dockerfile installeert dezelfde
 versies, anders kan het model in de container niet laden. Train je opnieuw, commit dan beide bestanden.
+
+
+### Monitoring en drift
+
+```bash
+uvicorn src.api:app                                           # terminal 1
+python scripts/simuleer_verkeer.py --verschuiving geen        # terminal 2: normaal verkeer (de controle)
+python -m src.drift --laatste 300                             # PSI per feature, exit code 1 bij drift
+python scripts/simuleer_verkeer.py --verschuiving sensor      # temperatuursensor wijkt 6 graden af
+python -m src.drift --laatste 300                             # nu moeten temperatuur en dauwpunt alarm geven
+python -m src.monitoring                                      # aantal, latency (p50, p95), verdeling
+python -m src.monitoring --werkelijk                          # ook: de fout achteraf, tegen het echte verbruik
+```
+
+Verschuivingen: `sensor` (weerfeed +6 graden), `sluiting` (verbruik x0,4, de school is half leeg) en
+`koudegolf` (8 graden kouder, verbruik x1,25). De drempels staan in `configs/default.yaml` onder
+`monitoring`. PSI onder 0,10 is rust, tot 0,25 kijken, erboven alarm.
+
+`building_id` krijgt geen PSI: bij 115 gebouwen en 300 verzoeken is de ruis alleen al (115 - 1) / 300 = 0,38.
+In plaats daarvan meet de detector het aandeel verzoeken met een gebouw dat het model nooit zag.
+
+`python scripts/meet_belasting.py [url]` meet latency en doorvoer met 1, 4 en 16 gelijktijdige clients.
